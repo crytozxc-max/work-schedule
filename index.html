@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ตารางกะพนักงาน 6 คน</title>
+<style>
+  body { font-family: sans-serif; text-align: center; max-width: 900px; margin: auto; }
+  h1 { margin: 10px 0; }
+  input, button { margin: 5px; padding: 5px; font-size: 1em; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  th, td { border: 1px solid #ccc; padding: 5px; text-align: center; }
+  th { background: #eee; }
+  .morning { background: #ccffcc; }
+  .normal { background: #ffffcc; }
+  .mid { background: #e0ffcc; }
+  .evening { background: #cce5ff; }
+  .off { background: #ffcccc; }
+  small { display: block; font-size: 0.7em; color: #555; }
+  a.link-button {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 10px 15px;
+    background-color: #28a745;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 5px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<h1>ตารางกะพนักงาน</h1>
+
+<label>เลือกเดือน: <input type="month" id="monthPicker"></label><br>
+<button onclick="generateTable()">สร้างตาราง</button>
+<button onclick="downloadExcel()">บันทึกเป็น Excel</button>
+<button onclick="shareExcel()">แชร์ไฟล์</button>
+
+<!-- ปุ่มเปิด Google -->
+<br>
+<a href="https://www.google.com" class="link-button" target="_blank">เปิด Google</a>
+
+<table id="schedule">
+  <thead>
+    <tr id="dateRow"><th>ชื่อพนักงาน</th></tr>
+  </thead>
+  <tbody id="bodyRows"></tbody>
+</table>
+
+<!-- ไลบรารี XLSX -->
+<script>
+var XLSX=function(){function r(r,e){return Object.keys(r).reduce((function(t,n){return t[n]=r[n],t}),e||{})}function e(r){return Array.isArray(r)?r:[r]}var t={table_to_book:function(r,e){e||(e={});var t={};t.SheetNames=["ตารางกะ"],t.Sheets={ตารางกะ:n(r)};return t}};function n(r){var e={},t=0;return Array.from(r.rows).forEach((function(r,n){Array.from(r.cells).forEach((function(r,a){e[String.fromCharCode(65+a)+(n+1)]={v:r.innerText}}),t++)})),e["!ref"]="A1:"+String.fromCharCode(64+r.rows[0].cells.length)+r.rows.length,e}return{utils:t,writeFile:function(r,e){var t=JSON.stringify(e),n=new Blob([t],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(n),a.download=r,document.body.appendChild(a),a.click(),document.body.removeChild(a)}}}();
+</script>
+
+<script>
+// รายชื่อพนักงาน
+const workers = ["ผู้จัดการ", "พี่นก", "พี่กิ๊ฟ", "พี่เทพ", "พี่เฟิร์น", "กง"];
+
+// กะการทำงาน
+const shifts = ["เช้า", "ปกติ", "กลาง", "บ่าย", "หยุด"];
+const shiftClass = { 
+  "เช้า":"morning", 
+  "ปกติ":"normal", 
+  "กลาง":"mid", 
+  "บ่าย":"evening", 
+  "หยุด":"off" 
+};
+const shiftTimes = {
+  "เช้า": "05:00-14:00",
+  "ปกติ": "08:00-17:00",
+  "กลาง": "09:00-18:00",
+  "บ่าย": "13:00-21:00",
+  "หยุด": "-"
+};
+
+function generateTable() {
+  const monthPicker = document.getElementById("monthPicker").value;
+  if (!monthPicker) return alert("กรุณาเลือกเดือน");
+
+  const [year, month] = monthPicker.split("-");
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  const dateRow = document.getElementById("dateRow");
+  dateRow.innerHTML = "<th>ชื่อพนักงาน</th>";
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month - 1, d);
+    const dayName = date.toLocaleDateString("th-TH", { weekday: "short" });
+    dateRow.innerHTML += `<th>${d}<br><small>${dayName}</small></th>`;
+  }
+
+  const bodyRows = document.getElementById("bodyRows");
+  bodyRows.innerHTML = "";
+
+  for (let i = 0; i < workers.length; i++) {
+    const tr = document.createElement("tr");
+    let rowHTML = `<td><strong>${workers[i]}</strong></td>`;
+    let shiftIndex = i % shifts.length;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const shift = shifts[shiftIndex];
+      rowHTML += `<td class="${shiftClass[shift]}" onclick="changeShift(this)">
+        ${shift}<small>${shiftTimes[shift]}</small></td>`;
+      shiftIndex = (shiftIndex + 1) % shifts.length;
+    }
+    tr.innerHTML = rowHTML;
+    bodyRows.appendChild(tr);
+  }
+}
+
+function changeShift(cell) {
+  const currentShift = cell.innerText.split("\n")[0];
+  const nextIndex = (shifts.indexOf(currentShift) + 1) % shifts.length;
+  const nextShift = shifts[nextIndex];
+  cell.className = shiftClass[nextShift];
+  cell.innerHTML = `${nextShift}<small>${shiftTimes[nextShift]}</small>`;
+}
+
+function downloadExcel() {
+  const table = document.getElementById("schedule");
+  const wb = XLSX.utils.table_to_book(table);
+  XLSX.writeFile("ตารางกะ-6คน.xlsx", wb);
+}
+
+async function shareExcel() {
+  const table = document.getElementById("schedule");
+  const wb = XLSX.utils.table_to_book(table);
+  const data = JSON.stringify(wb);
+  const blob = new Blob([data], { type: "application/json" });
+  const file = new File([blob], "ตารางกะ-6คน.xlsx");
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: "ตารางกะพนักงาน",
+        text: "ตารางกะที่สร้างเสร็จแล้ว",
+        files: [file]
+      });
+    } catch (err) {
+      alert("ยกเลิกการแชร์");
+    }
+  } else {
+    alert("เบราว์เซอร์นี้ไม่รองรับการแชร์ไฟล์ ลองใช้ Safari หรือ Chrome บน iPhone");
+  }
+}
+</script>
+
+</body>
+</html>
